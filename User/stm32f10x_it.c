@@ -25,7 +25,10 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f10x_it.h"
-#include "delay.h"
+#include "bsp_systick.h"        /* SysTick_IncTick：为 Delay_ms 提供 1ms 时基 */
+#include "bsp_usart.h"          /* USART1 接收中断：回显收到的字符 */
+
+extern void TimingDelay_Decrement(void);
 
 /** @addtogroup STM32F10x_StdPeriph_Template
   * @{
@@ -137,7 +140,7 @@ void PendSV_Handler(void)
   */
 void SysTick_Handler(void)
 {
-    Delay_IncTick();   /* 每 1ms 累加一次，供 Delay_ms / 状态机使用 */
+    SysTick_IncTick();          /* 1ms 滴答计数，Delay_ms / 七色循环计时依赖它 */
 }
 
 
@@ -156,6 +159,20 @@ void SysTick_Handler(void)
 /*void PPP_IRQHandler(void)
 {
 }*/
+
+/**
+  * @brief  USART1 接收中断：每收到一个字符就原样回显。
+  *         对应任务现象：串口助手发什么，接收区就回显什么。
+  */
+void USART1_IRQHandler(void)
+{
+    if (USART1_RxIrqStatus() != 0U)
+    {
+        uint8_t ch = USART1_ReceiveByte();   /* 读数据寄存器同时清 RXNE */
+        USART1_SendByte(ch);                 /* 回显 */
+        USART1_ClearRxIrq();
+    }
+}
 
 /**
   * @}
