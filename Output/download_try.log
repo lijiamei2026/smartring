@@ -1,0 +1,9 @@
+Error: Device not found -
+
+  Device:		'STM32F103ZE'
+  Vendor:		'STMicroelectronics'
+
+Please update your device selection.
+Load "..\\..\\Output\\Template.axf" 
+Error: Flash Download failed  -  Target DLL has been cancelled
+Flash Load finished at 14:58:42
