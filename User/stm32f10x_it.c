@@ -161,15 +161,16 @@ void SysTick_Handler(void)
 }*/
 
 /**
-  * @brief  USART1 接收中断：每收到一个字符就原样回显。
-  *         对应任务现象：串口助手发什么，接收区就回显什么。
+  * @brief  USART1 接收中断：每收到一个字符先存入缓冲区，不立刻回显。
+  *         主循环每隔 USART1_ECHO_INTERVAL_MS 从缓冲区取一个回显，
+  *         实现"一次只上传一个字符"（发 123 → 依次回显 1、2、3）。
   */
 void USART1_IRQHandler(void)
 {
     if (USART1_RxIrqStatus() != 0U)
     {
         uint8_t ch = USART1_ReceiveByte();   /* 读数据寄存器同时清 RXNE */
-        USART1_SendByte(ch);                 /* 回显 */
+        USART1_RxBufPush(ch);                /* 存缓冲区排队，等主循环按节奏回显 */
         USART1_ClearRxIrq();
     }
 }
