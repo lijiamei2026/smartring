@@ -48,10 +48,11 @@
 #define KEY_DEBOUNCE_CNT      20000U
 
 /* 中断优先级（抢占/子），数值越小优先级越高 */
-#define KEY1_PRE_PRIORITY     1U
-#define KEY1_SUB_PRIORITY     1U
-#define KEY2_PRE_PRIORITY     1U
-#define KEY2_SUB_PRIORITY     2U
+/* FreeRTOS：中断里调用 FromISR API，抢占优先级数值必须 >= configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY(5) */
+#define KEY1_PRE_PRIORITY     5U
+#define KEY1_SUB_PRIORITY     0U
+#define KEY2_PRE_PRIORITY     5U
+#define KEY2_SUB_PRIORITY     0U
 
 void KEY_GPIO_Config(void);
 void KEY_EXTI_Enable(void);
@@ -59,6 +60,8 @@ void KEY_EXTI_Disable(void);
 
 uint8_t KEY_GetLEDState(void);   /* 1 = LED 开，0 = LED 关 */
 uint8_t KEY_GetBEEPState(void);  /* 1 = 蜂鸣器响，0 = 停 */
+void KEY_ToggleLED(void);        /* 翻转 LED 总开关状态（供 Key_Task 调用） */
+void KEY_ToggleBEEP(void);       /* 翻转蜂鸣器状态（供 Key_Task 调用） */
 
 /* 当前颜色由 main.c 维护，中断里点亮 LED 时用它恢复当前颜色 */
 extern volatile uint8_t g_current_color;

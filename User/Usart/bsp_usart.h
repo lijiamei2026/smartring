@@ -31,9 +31,9 @@
 /* 接收缓冲区大小（一次发进来的字符先存这里排队） */
 #define USART1_RX_BUF_SIZE       64U
 
-/* 【按原理图修改点 2：中断优先级】分组为 2 位抢占 + 2 位子优先级 */
-#define USART1_PRE_PRIORITY      1U
-#define USART1_SUB_PRIORITY      1U
+/* FreeRTOS：中断里调用 FromISR API，抢占优先级数值必须 >= 5 */
+#define USART1_PRE_PRIORITY      5U
+#define USART1_SUB_PRIORITY      0U
 
 void USART1_Config(void);
 void USART1_SendByte(uint8_t data);

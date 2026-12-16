@@ -1,6 +1,9 @@
 #include "bsp_key.h"
 #include "bsp_beep.h"
 
+/* FreeRTOS：按键中断只发消息，具体动作交给 Key_Task（事件驱动） */
+extern void App_PostKeyFromISR(uint8_t key_id);
+
 /*
  * 中断方式按键：
  *   按下 -> EXTI 上升沿 -> 进入中断 -> 短延时消抖 -> 确认仍按下 -> 翻转状态。
@@ -94,60 +97,51 @@ static void KEY_DebounceDelay(void)
 }
 
 /*
+ * 翻转 LED 总开关状态（供 Key_Task 调用；中断不再直接操作硬件）
+ */
+void KEY_ToggleLED(void)
+{
+    s_led_on = (s_led_on == 0U) ? 1U : 0U;
+}
+
+/*
+ * 翻转蜂鸣器状态（供 Key_Task 调用）
+ */
+void KEY_ToggleBEEP(void)
+{
+    s_beep_on = (s_beep_on == 0U) ? 1U : 0U;
+}
+
+/*
  * K1 中断服务函数：PA0 -> EXTI0
- * 翻转 LED 总开关；点亮时立即恢复“当前颜色”，熄灭时关三色。
+ * FreeRTOS：中断里消抖后只发按键消息给 Key_Task，不直接翻转/操作硬件。
  */
 void EXTI0_IRQHandler(void)
 {
     if (EXTI_GetITStatus(KEY1_EXTI_LINE) != RESET)
     {
-        /* 短延时消抖后仍为按下才认为有效，滤掉抖动毛刺 */
         KEY_DebounceDelay();
-
         if (GPIO_ReadInputDataBit(KEY1_GPIO_PORT, KEY1_GPIO_PIN) == KEY_PRESSED_LEVEL)
         {
-            s_led_on = (s_led_on == 0U) ? 1U : 0U;
-
-            if (s_led_on != 0U)
-            {
-                APP_LED_RGB_Show(g_current_color);   /* 立即恢复当前颜色 */
-            }
-            else
-            {
-                APP_LED_RGB_Off();
-            }
+            App_PostKeyFromISR(1U);    /* K1 -> Key_Task */
         }
-
         EXTI_ClearITPendingBit(KEY1_EXTI_LINE);
     }
 }
 
 /*
  * K2 中断服务函数：PC13 -> EXTI15_10
- * 【按原理图修改点 4：蜂鸣器有效电平】
- * 原理图第 3 页 PA8 -> R19 1K -> NPN(S8050) 基极，高电平响，
- * 沿用 BEEP_On / BEEP_Off；若你的库相反，对调下面两个调用即可。
+ * FreeRTOS：中断里消抖后只发按键消息给 Key_Task。
  */
 void EXTI15_10_IRQHandler(void)
 {
     if (EXTI_GetITStatus(KEY2_EXTI_LINE) != RESET)
     {
         KEY_DebounceDelay();
-
         if (GPIO_ReadInputDataBit(KEY2_GPIO_PORT, KEY2_GPIO_PIN) == KEY_PRESSED_LEVEL)
         {
-            s_beep_on = (s_beep_on == 0U) ? 1U : 0U;
-
-            if (s_beep_on != 0U)
-            {
-                BEEP_On();
-            }
-            else
-            {
-                BEEP_Off();
-            }
+            App_PostKeyFromISR(2U);    /* K2 -> Key_Task */
         }
-
         EXTI_ClearITPendingBit(KEY2_EXTI_LINE);
     }
 }
